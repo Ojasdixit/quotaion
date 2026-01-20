@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Ads Reporting Platform - Technical Proposal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #0a0e27;
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .background-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.15), transparent 50%),
+                        radial-gradient(circle at 80% 80%, rgba(99, 102, 241, 0.15), transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            padding: 60px 40px;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 3.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            font-size: 1.3em;
+            color: #94a3b8;
+            font-weight: 300;
+        }
+
+        .tech-badge {
+            display: inline-block;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin: 0 4px;
+            color: #a5b4fc;
+            cursor: help;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .tech-badge:hover {
+            background: rgba(99, 102, 241, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .tooltip {
+            display: none;
+            position: absolute;
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            width: 280px;
+            z-index: 1000;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 8px solid transparent;
+            border-top-color: #1e293b;
+        }
+
+        .tech-badge:hover .tooltip {
+            display: block;
+        }
+
+        .pricing-section {
+            margin-bottom: 60px;
+        }
+
+        .pricing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(550px, 1fr));
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .pricing-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pricing-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+
+        .pricing-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .pricing-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(102, 126, 234, 0.3);
+            box-shadow: 0 20px 60px rgba(102, 126, 234, 0.2);
+        }
+
+        .recommended-badge {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 0.9em;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .price-tag {
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            margin: 30px 0;
+        }
+
+        .price {
+            font-size: 4em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .price-label {
+            color: #64748b;
+            font-size: 1.1em;
+        }
+
+        .card-title {
+            font-size: 2em;
+            margin-bottom: 15px;
+            color: #f1f5f9;
+            font-weight: 700;
+        }
+
+        .card-description {
+            color: #94a3b8;
+            font-size: 1.1em;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .features-grid {
+            display: grid;
+            gap: 16px;
+            margin: 30px 0;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 14px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .feature-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .feature-icon {
+            font-size: 1.3em;
+            flex-shrink: 0;
+        }
+
+        .feature-text {
+            flex: 1;
+            color: #cbd5e1;
+            line-height: 1.5;
+        }
+
+        .section {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 50px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section h2 {
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 800;
+        }
+
+        .section h3 {
+            font-size: 1.8em;
+            color: #f1f5f9;
+            margin: 30px 0 20px 0;
+            font-weight: 600;
+        }
+
+        .tab-nav {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 20px;
+        }
+
+        .tab-button {
+            padding: 14px 28px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #94a3b8;
+            transition: all 0.3s ease;
+            font-size: 1em;
+        }
+
+        .tab-button:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .tab-button.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeSlideIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .tech-stack-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+            margin: 30px 0;
+        }
+
+        .tech-card {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .tech-card:hover {
+            background: rgba(255, 255, 255, 0.05);
+            border-color: rgba(102, 126, 234, 0.3);
+            transform: translateY(-4px);
+        }
+
+        .tech-card h4 {
+            color: #a5b4fc;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .tech-card p {
+            color: #cbd5e1;
+            line-height: 1.7;
+        }
+
+        .process-timeline {
+            position: relative;
+            padding-left: 40px;
+            margin: 40px 0;
+        }
+
+        .process-timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, #667eea, #764ba2);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 40px;
+            padding-left: 30px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -48px;
+            top: 5px;
+            width: 16px;
+            height: 16px;
+            background: #667eea;
+            border-radius: 50%;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
+        }
+
+        .timeline-item h4 {
+            color: #f1f5f9;
+            font-size: 1.4em;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .timeline-item p {
+            color: #94a3b8;
+            line-height: 1.7;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 30px 0;
+            overflow: hidden;
+            border-radius: 16px;
+        }
+
+        .comparison-table thead {
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 20px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .comparison-table th {
+            font-weight: 700;
+            color: #f1f5f9;
+            font-size: 1.1em;
+        }
+
+        .comparison-table td {
+            color: #cbd5e1;
+        }
+
+        .comparison-table tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .info-box {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            border-left: 4px solid #667eea;
+            padding: 25px;
+            margin: 25px 0;
+            border-radius: 12px;
+        }
+
+        .info-box h4 {
+            color: #a5b4fc;
+            margin-bottom: 12px;
+            font-size: 1.2em;
+        }
+
+        .info-box p, .info-box ul {
+            color: #cbd5e1;
+            line-height: 1.7;
+        }
+
+        .info-box ul {
+            margin-left: 20px;
+            margin-top: 12px;
+        }
+
+        .complexity-meter {
+            margin: 30px 0;
+        }
+
+        .complexity-bar {
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .complexity-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        .complexity-labels {
+            display: flex;
+            justify-content: space-between;
+            color: #94a3b8;
+            font-size: 0.9em;
+            margin-top: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .pricing-grid {
+                grid-template-columns: 1fr;
+            }
+
+            h1 {
+                font-size: 2.2em;
+            }
+
+            .section {
+                padding: 30px 20px;
+            }
+
+            .pricing-card {
+                padding: 30px 20px;
+            }
+        }
+
+        .cta-button {
+            display: inline-block;
+            padding: 16px 40px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 30px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+            margin-top: 20px;
+        }
+
+        .cta-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            margin-top: 10px;
+            font-size: 0.95em;
+        }
+    </style>
+</head>
+<body>
+    <div class="background-gradient"></div>
+    
+    <div class="container">
+        <header>
+            <h1>Google Ads Reporting Platform</h1>
+            <p class="subtitle">Enterprise-Grade API Integration & Analytics Dashboard</p>
+            <div style="margin-top: 30px;">
+                <span class="tech-badge">OAuth 2.0 Secured<span class="tooltip">Industry-standard authorization protocol ensuring secure access without password sharing</span></span>
+                <span class="tech-badge">RESTful API<span class="tooltip">Scalable web service architecture following REST principles for reliable data exchange</span></span>
+                <span class="tech-badge">Real-time Analytics<span class="tooltip">Live data processing and visualization as events occur</span></span>
+                <span class="tech-badge">Cloud-Ready<span class="tooltip">Designed for deployment on AWS, Google Cloud, or Azure infrastructure</span></span>
+            </div>
+        </header>
+
+        <!-- Project Complexity Overview -->
+        <div class="section">
+            <h2>📊 Project Complexity & Development Approach</h2>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number">40-80</div>
+                    <div class="stat-label">Development Hours</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">15+</div>
+                    <div class="stat-label">API Endpoints</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">6-8</div>
+                    <div class="stat-label">Database Tables</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">99.9%</div>
+                    <div class="stat-label">Target Uptime</div>
+                </div>
+            </div>
+
+            <h3>How This Platform Works</h3>
+            
+            <div class="process-timeline">
+                <div class="timeline-item">
+                    <h4>1. User Authentication & OAuth Flow</h4>
+                    <p>Users sign up via secure authentication. Upon connecting Google Ads, they're redirected to Google's OAuth consent screen. After approval, we receive an <span class="tech-badge">access token<span class="tooltip">Temporary credential that grants permission to access user's Google Ads data</span></span> and <span class="tech-badge">refresh token<span class="tooltip">Long-lived token used to obtain new access tokens when they expire</span></span>, which are encrypted and stored in our database.</p>
+                </div>
+
+                <div class="timeline-item">
+                    <h4>2. Data Synchronization Engine</h4>
+                    <p>A background job scheduler (using <span class="tech-badge">cron jobs<span class="tooltip">Automated tasks that run at scheduled intervals</span></span> or <span class="tech-badge">message queues<span class="tooltip">System for processing tasks asynchronously in the background</span></span>) periodically fetches data from Google Ads API. This includes campaign metrics (impressions, clicks, conversions), spend data, and performance indicators. Data is normalized and stored in our <span class="tech-badge">PostgreSQL database<span class="tooltip">Advanced relational database system known for reliability and performance</span></span>.</p>
+                </div>
+
+                <div class="timeline-item">
+                    <h4>3. Performance Analysis & Grading</h4>
+                    <p>Our algorithm analyzes metrics against industry benchmarks. We calculate <span class="tech-badge">CTR<span class="tooltip">Click-Through Rate - percentage of people who click your ad after seeing it</span></span>, <span class="tech-badge">CPC<span class="tooltip">Cost Per Click - average amount paid for each click on your ad</span></span>, <span class="tech-badge">ROAS<span class="tooltip">Return on Ad Spend - revenue generated per dollar spent on advertising</span></span>, and conversion efficiency. Each metric receives a grade (A-F scale) based on configurable thresholds.</p>
+                </div>
+
+                <div class="timeline-item">
+                    <h4>4. Dashboard Visualization</h4>
+                    <p>The frontend React application fetches processed data via our API, rendering interactive charts and performance cards. Real-time updates occur through <span class="tech-badge">WebSocket connections<span class="tooltip">Persistent two-way communication channel for instant data updates</span></span> (Professional tier) or polling mechanisms.</p>
+                </div>
+
+                <div class="timeline-item">
+                    <h4>5. Admin Monitoring & Control</h4>
+                    <p>Administrators access a separate dashboard showing system health, API usage statistics, user activity logs, and error tracking. They can manage user permissions, set rate limits, and monitor <span class="tech-badge">API quota consumption<span class="tooltip">Tracking usage against Google's daily API request limits</span></span>.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pricing Section -->
+        <div class="pricing-section">
+            <div class="section">
+                <h2>💰 Investment Options</h2>
+                
+                <div class="pricing-grid">
+                    <!-- Basic Option -->
+                    <div class="pricing-card">
+                        <div class="card-title">Basic Connection Package</div>
+                        <div class="price-tag">
+                            <div class="price">$150</div>
+                            <div class="price-label">one-time</div>
+                        </div>
+                        <p class="card-description">Proof-of-concept implementation demonstrating core OAuth connectivity and basic reporting capabilities. Suitable for testing feasibility or personal use.</p>
+
+                        <h4 style="color: #f1f5f9; margin: 25px 0 15px 0; font-size: 1.2em;">What's Included:</h4>
+                        
+                        <div class="features-grid">
+                            <div class="feature-item">
+                                <span class="feature-icon">🔐</span>
+                                <span class="feature-text">Single Google Ads account OAuth connection with manual token management</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">📊</span>
+                                <span class="feature-text">Static dashboard showing clicks, impressions, spend, and CTR for last 30 days</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">💻</span>
+                                <span class="feature-text">Simple single-page interface with basic bar/line charts</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">🗄️</span>
+                                <span class="feature-text">Minimal SQLite database for user credentials and active session tokens</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">⚡</span>
+                                <span class="feature-text">Direct API calls on page load (no background synchronization)</span>
+                            </div>
+                        </div>
+
+                        <h4 style="color: #94a3b8; margin: 25px 0 15px 0; font-size: 1.1em;">Technical Scope:</h4>
+                        
+                        <div class="features-grid">
+                            <div class="feature-item">
+                                <span class="feature-icon">📝</span>
+                                <span class="feature-text"><strong>Frontend:</strong> Plain HTML/CSS/JavaScript or basic React setup (~800 lines of code)</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">⚙️</span>
+                                <span class="feature-text"><strong>Backend:</strong> Express.js or Flask with 3-5 routes for OAuth and data fetching</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">🔒</span>
+                                <span class="feature-text"><strong>Security:</strong> Basic session management, no encryption at rest</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">📦</span>
+                                <span class="feature-text"><strong>Deployment:</strong> Can run on local machine or single Heroku dyno</span>
+                            </div>
+                        </div>
+
+                        <div class="info-box" style="margin-top: 30px;">
+                            <h4>Development Timeline: 1-2 weeks</h4>
+                            <p>This option provides functional connectivity but limited scalability. Best suited for validating the concept before committing to full development.</p>
+                        </div>
+
+                        <div class="info-box" style="margin-top: 20px;">
+                            <h4>Engineering Deep Dive</h4>
+                            <ul>
+                                <li>Uses Google Ads <code>adwords</code> OAuth scope with manual refresh scheduling; tokens are stored in encrypted environment variables but not hardware security modules.</li>
+                                <li>Requests run synchronously from the browser session; each dashboard load triggers 4-6 API calls with a 60s timeout ceiling.</li>
+                                <li>SQLite schema limited to 3 tables (users, tokens, cached_metrics) without historical partitioning, suitable for &lt;50K metric rows.</li>
+                                <li>No dedicated job queue; retries rely on exponential backoff inside the frontend fetch logic.</li>
+                                <li>Monitoring via console logging only—no centralized observability or alerting hooks.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Professional Option -->
+                    <div class="pricing-card">
+                        <div class="recommended-badge">⭐ RECOMMENDED</div>
+                        <div class="card-title">Professional Platform</div>
+                        <div class="price-tag">
+                            <div class="price">$550</div>
+                            <div class="price-label">one-time</div>
+                        </div>
+                        <p class="card-description">Production-ready SaaS foundation with enterprise architecture, multi-user support, and comprehensive admin controls. Built for scalability and future expansion.</p>
+
+                        <h4 style="color: #f1f5f9; margin: 25px 0 15px 0; font-size: 1.2em;">What's Included:</h4>
+                        
+                        <div class="features-grid">
+                            <div class="feature-item">
+                                <span class="feature-icon">👥</span>
+                                <span class="feature-text">Multi-tenant architecture supporting unlimited users and Google Ads accounts</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">🎯</span>
+                                <span class="feature-text">Advanced dashboard with campaign-level breakdowns, trend analysis, and performance grading (A-F scale)</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">🔄</span>
+                                <span class="feature-text">Automated background sync every 6-24 hours with historical data retention</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">🛡️</span>
+                                <span class="feature-text">Complete admin panel for user management, API monitoring, and system analytics</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">💾</span>
+                                <span class="feature-text">Full PostgreSQL database with normalized schema and indexed queries</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">📤</span>
+                                <span class="feature-text">Report export functionality (CSV/PDF) with customizable date ranges</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">🔐</span>
+                                <span class="feature-text">AES-256 encryption for tokens, role-based access control (RBAC), and audit logging</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">⚡</span>
+                                <span class="feature-text">API rate limiting, error recovery, and automatic token refresh</span>
+                            </div>
+                        </div>
+
+                        <h4 style="color: #f1f5f9; margin: 25px 0 15px 0; font-size: 1.2em;">Technical Architecture:</h4>
+                        
+                        <div class="features-grid">
+                            <div class="feature-item">
+                                <span class="feature-icon">🎨</span>
+                                <span class="feature-text"><strong>Frontend:</strong> React with TypeScript, Redux state management, Recharts for visualizations (~3000+ lines)</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">🔧</span>
+                                <span class="feature-text"><strong>Backend:</strong> Node.js/Express or Python/FastAPI with 15+ RESTful endpoints, middleware stack</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">🗃️</span>
+                                <span class="feature-text"><strong>Database:</strong> PostgreSQL with 6-8 tables, foreign key relationships, migration system</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">📊</span>
+                                <span class="feature-text"><strong>Background Jobs:</strong> Redis + Bull/Celery for scheduled data synchronization</span>
+                            </div>
+                            <div class="feature-item">
+                                <span class="feature-icon">🚀</span>
+                                <span class="feature-text"><strong>Deployment:</strong> Docker containerized, ready for AWS/GCP/Azure with CI/CD pipeline</span>
+                            </div>
+                        </div>
+
+                        <div class="info-box" style="margin-top: 30px; background: rgba(72, 187, 120, 0.1); border-color: rgba(72, 187, 120, 0.3);">
+                            <h4 style="color: #86efac;">Development Timeline: 4-6 weeks</h4>
+                            <p>A complete platform foundation that you can immediately launch to users or extend with adjacent capabilities such as subscription billing, white-label tenant themes, anomaly detection, or marketing automation integrations.</p>
+                        </div>
+
+                        <div class="info-box" style="margin-top: 20px;">
+                            <h4>Platform Engineering Notes</h4>
+                            <ul>
+                                <li>OAuth tokens stored via envelope encryption (KMS-managed keys) with automated refresh service honoring Google Ads API quota buckets and 429 recovery logic.</li>
+                                <li>Data ingest pipeline fan-outs through Redis/Bull workers capable of 200K metrics/hour with idempotent upserts and checksum validation.</li>
+                                <li>PostgreSQL schema includes fact tables for metrics, dimension tables for campaigns/ad groups, and materialized views powering percentile-based grading.</li>
+                                <li>RBAC enforced through middleware plus row-level filters, and all admin actions emit audit events into an immutable log table.</li>
+                                <li>Observability via structured logging, Prometheus-compatible metrics, and optional webhook alerts for sync failures.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🧮 Technical Comparison Matrix</h2>
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Capability</th>
+                        <th>Basic Connection Package</th>
+                        <th>Professional Platform</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>OAuth & Account Coverage</td>
+                        <td>Single account, manual token rotation, standard <code>adwords</code> scope.</td>
+                        <td>Multi-account, service-driven token lifecycle, scoped least-privilege tokens per tenant.</td>
+                    </tr>
+                    <tr>
+                        <td>Data Refresh & Retention</td>
+                        <td>On-demand pulls at view time, 30-day cache in SQLite, no history beyond rolling window.</td>
+                        <td>Scheduled syncs (6/12/24h), 12+ months of history with delta snapshots and cold storage export.</td>
+                    </tr>
+                    <tr>
+                        <td>Processing & Automation</td>
+                        <td>No background jobs, computations performed client-side with basic aggregates.</td>
+                        <td>Server-side analytics pipeline with grading heuristics, alerting hooks, and retry semantics.</td>
+                    </tr>
+                    <tr>
+                        <td>Security Posture</td>
+                        <td>HTTPS termination + session cookies; no encryption at rest or audit trail.</td>
+                        <td>AES-256 at rest, RBAC, audit logging, secrets rotation policy, optional SSO integration.</td>
+                    </tr>
+                    <tr>
+                        <td>Scalability Envelope</td>
+                        <td>Designed for &lt;5 concurrent users, single-node deployment, manual scaling.</td>
+                        <td>Horizontal scaling via containers, worker pools, and managed DB with connection pooling.</td>
+                    </tr>
+                    <tr>
+                        <td>Extensibility</td>
+                        <td>Limited API surface (3-5 routes), no plugin model.</td>
+                        <td>Modular service layer with versioned APIs, webhooks, and reporting export pipeline.</td>
+                    </tr>
+                </tbody>
+            </table>
+            <p style="color: #94a3b8; line-height: 1.7;">This matrix highlights how the Professional Platform introduces production-grade controls across ingestion, processing, and governance, whereas the Basic package intentionally prioritizes speed-to-demo over operational rigor.</p>
+        </div>
+
+        <div class="section">
+            <h2>🚀 Engagement Next Steps</h2>
+            <p style="color: #cbd5e1; line-height: 1.8;">Once you select a package, we finalize the statement of work, provision project repositories, and schedule a technical kickoff to align on credentials, infrastructure choices (AWS/GCP/Azure), and success metrics. Milestone demos occur at the end of each sprint, with staging access provided for hands-on validation.</p>
+            <a class="cta-button" href="mailto:team@adsgradle.com?subject=Google%20Ads%20Platform%20Kickoff">Schedule Technical Workshop</a>
+        </div>
+
+    </div>
+</body>
+</html>
